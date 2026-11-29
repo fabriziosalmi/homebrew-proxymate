@@ -1,6 +1,6 @@
 cask "proxymate" do
-  version "0.9.62"
-  sha256 "ceedae08e28983a54c57591c06f646a23bb59f10d5a42c190fd622d26525f38b"
+  version "0.9.63"
+  sha256 "27102c77e50d0b4a065d8e6dd082099501e285548c5ad350c1d2d6826b111c2e"
 
   url "https://github.com/fabriziosalmi/proxymate/releases/download/v#{version}/Proxymate-#{version}.dmg",
       verified: "github.com/fabriziosalmi/proxymate/"
