@@ -1,6 +1,6 @@
 cask "proxymate" do
-  version "0.9.60"
-  sha256 "f740c6e8d69cc3c94fff04c6b2c1e7a64516df71d8730e7fa64c5f7c71eadbfa"
+  version "0.9.62"
+  sha256 "ceedae08e28983a54c57591c06f646a23bb59f10d5a42c190fd622d26525f38b"
 
   url "https://github.com/fabriziosalmi/proxymate/releases/download/v#{version}/Proxymate-#{version}.dmg",
       verified: "github.com/fabriziosalmi/proxymate/"
@@ -21,15 +21,23 @@ cask "proxymate" do
   zap trash: [
     "~/.proxymate",
     "~/Library/Application Support/Proxymate",
-    "~/Library/Caches/com.fabriziosalmi.proxymate",
-    "~/Library/Preferences/com.fabriziosalmi.proxymate.plist",
-    "~/Library/Saved Application State/com.fabriziosalmi.proxymate.savedState",
+    "~/Library/Caches/fabriziosalmi.proxymate",
+    "~/Library/Caches/Proxymate",
+    "~/Library/HTTPStorages/fabriziosalmi.proxymate",
+    "~/Library/Preferences/fabriziosalmi.proxymate.plist",
+    "~/Library/Saved Application State/fabriziosalmi.proxymate.savedState",
   ]
 
   caveats <<~EOS
-    Proxymate installs a local Root CA for optional TLS interception.
-    The CA private key is stored AES-256 encrypted with a Keychain-bound
-    passphrase. To fully remove it on uninstall:
+    Proxymate can create a local Root CA for optional TLS interception.
+    Its private key is stored AES-256 encrypted with a Keychain-bound
+    passphrase, and the CA is trusted for your user only. Remove it in
+    Privacy > TLS Interception before uninstalling, or by hand:
+
+      security delete-certificate -c "Proxymate Root CA" \\
+        ~/Library/Keychains/login.keychain-db
+
+    Versions before 0.9.62 could add it to the System keychain:
 
       sudo security delete-certificate -c "Proxymate Root CA" \\
         /Library/Keychains/System.keychain
