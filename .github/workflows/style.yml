@@ -1,0 +1,80 @@
+# Style and audit checks for the formulae in this tap.
+#
+# A pull request fails when a check fails. A push reports only: other
+# repositories' release workflows push formula bumps here, and a red check on
+# their push must not turn into a failed release.
+name: style
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  style:
+    name: brew style and audit
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
+
+      - name: Make the checkout the tap
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          owner="${GITHUB_REPOSITORY%%/*}"
+          repo="${GITHUB_REPOSITORY##*/}"
+          tap_dir="$(brew --repository)/Library/Taps/${owner}/${repo}"
+          if [ ! -e "$tap_dir" ]; then
+            mkdir -p "$(dirname "$tap_dir")"
+            ln -s "$GITHUB_WORKSPACE" "$tap_dir"
+          fi
+          if brew trust --help >/dev/null 2>&1; then
+            brew trust "${owner}/${repo#homebrew-}"
+          fi
+
+      - name: brew style
+        id: style
+        continue-on-error: ${{ github.event_name == 'push' }}
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          shopt -s nullglob
+          files=(Casks/*.rb)
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::notice::no casks to check yet"
+            exit 0
+          fi
+          brew style "${files[@]}"
+
+      - name: brew audit
+        id: audit
+        continue-on-error: ${{ github.event_name == 'push' }}
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ANALYTICS: "1"
+        run: |
+          shopt -s nullglob
+          owner="${GITHUB_REPOSITORY%%/*}"
+          repo="${GITHUB_REPOSITORY##*/}"
+          tap="${owner}/${repo#homebrew-}"
+          status=0
+          for f in Casks/*.rb; do
+            name="$(basename "$f" .rb)"
+            brew audit --cask --strict "${tap}/${name}" || status=1
+          done
+          exit "$status"
+
+      - name: Report failures on push
+        if: github.event_name == 'push' && (steps.style.outcome == 'failure' || steps.audit.outcome == 'failure')
+        run: echo "::warning::brew style or brew audit failed on this push; see the steps above. The push is not blocked."
